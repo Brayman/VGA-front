@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { ButtonGroup } from "../components/ui/button-group";
-import { Search } from "lucide-react"
+import { Pencil, Search, Trash } from "lucide-react"
 import {
   Command,
   CommandEmpty,
@@ -10,8 +10,10 @@ import {
   CommandList,
 } from "../components/ui/command"
 import { Input } from "../components/ui/input";
-import { useState } from "react";
 import { searchGames } from "../lib/rawg";
+import { useEffect, useState } from "react"
+import { getRatings, deleteRating, type Rating } from "../lib/api"
+import { RatingList } from "../components/RatingList";
 
 type Game = {
     id: number,
@@ -26,6 +28,30 @@ export default function HomePage() {
     const [results, setResults] = useState<Game[]>([])
     const [loading, setLoading] = useState(false)
     const [open, setOpen] = useState(false)
+    const [ratings, setRatings] = useState<Rating[]>([])
+
+    useEffect(() => {
+  getRatings().then(setRatings).catch(console.error)
+}, [])
+
+const handleDelete = async (id: number) => {
+  await deleteRating(id)
+  setRatings((prev) => prev.filter((r) => r.id !== id))
+}
+
+const handleEdit = (rating: Rating) => {
+    navigate("/rate", {
+      state: {
+        game: {
+          id: rating.id,
+          name: rating.name,
+          released: rating.released,
+          background_image: rating.background_image,
+        },
+        currentScore: rating.score,
+      },
+    })
+  }
 
     const handleSearch = async () => {
         if (!query.trim()) return
@@ -100,9 +126,11 @@ export default function HomePage() {
         )}
       </div>
 
-      <div className="mt-8 text-muted-foreground">
-        Здесь будет список оценённых игр
-      </div>
+      <RatingList
+        ratings={ratings}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
     </div>
   )
 }

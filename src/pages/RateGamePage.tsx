@@ -3,30 +3,35 @@ import { Button } from "../components/ui/button";
 import { useState } from "react";
 import { Input } from "../components/ui/input";
 import { RatingSelector } from "../components/RatingSelector";
+import { saveRating } from "../lib/api";
 
 export default function RateGamePage() {
-    const location = useLocation()
-    const navigate = useNavigate()
-    const game = location.state?.game
+  const location = useLocation()
+  const navigate = useNavigate()
+  const game = location.state?.game
+  const currentScore = location.state?.currentScore ?? 0
 
-    const [score, setScore] = useState(0)
+  const [score, setScore] = useState(currentScore)
+  const [saving, setSaving] = useState(false)
 
-    const handleSave = () => {
-    const numScore = score
-    if (isNaN(numScore) || numScore < 1 || numScore > 10) {
-      alert("Оценка должна быть от 1 до 10")
-      return
+  const handleSave = async () => {
+    setSaving(true)
+    try {
+      await saveRating({
+        id: game.id,
+        name: game.name,
+        score,
+        released: game.released,
+        background_image: game.background_image,
+      })
+      navigate("/")
+    } catch (err) {
+      console.error(err)
+      alert("Ошибка сохранения")
+    } finally {
+      setSaving(false)
     }
-
-    // Пока просто выводим. Позже сохраним в JSON
-    console.log("Сохраняем:", {
-      id: game.id,
-      name: game.name,
-      score: numScore,
-    })
-
-    alert(`Оценка ${numScore} для «${game.name}» сохранена`)
-    navigate("/")
+  
   }
 
   return (
